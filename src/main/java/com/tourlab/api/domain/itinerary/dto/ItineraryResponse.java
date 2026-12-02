@@ -11,7 +11,11 @@ public record ItineraryResponse(
             description = "placeIds로 준 합친 옛 id → 남긴 id. 일정의 placeId는 남긴 id로 나온다. 없으면 빈 객체",
             example = "{\"nax701\": \"kdx26\"}")
         Map<String, String> resolvedIds,
-    @Schema(description = "옛 id를 풀어 보니 앞 장소와 같아 뺀 placeIds 값(준 순서). 같은 장소는 처음 자리에만 들른다. 없으면 빈 배열")
+    @Schema(
+            description =
+                "풀린 id(옛 id를 남긴 id로 푼 뒤) 기준으로 앞 장소와 같아 뺀 placeIds 값(준 순서)."
+                    + " 같은 id를 두 번 준 경우도 들어간다. 같은 장소는 처음 자리에만 들른다. 없으면 빈 배열",
+            example = "[\"kdx26\"]")
         List<String> duplicateIds,
     @Schema(description = "여행 일수", example = "1") Integer days,
     @Schema(description = "이동수단", example = "transit") String mode,

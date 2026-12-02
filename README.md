@@ -123,9 +123,10 @@ region 없음 → sources: ["국민여행조사", "외래관광객조사"]
 
 장소 정본은 `yuramit-data`의 `places.json`(v2)이다. 장소 id는 바뀌지 않는다.
 목록에는 active 장소만 나오고, 장소마다 v2 필드(`status`·`aliasOf`·`macro`·`pickCity`·`signgu`·
-`nameZh`·`nameJa`·`contentId`)가 붙는다. 일정 API는 합친 옛 id를 남긴 id로 풀어 주고
-(`resolvedIds`·`duplicateIds`), 뺀 장소가 들어 있으면 410 `PLACE_REMOVED`와 `removedPlaces`(id·사유)를
-돌려준다. 부른 쪽은 그 id만 빼고 다시 부른다 (`docs/error-code.md`).
+`nameZh`·`nameJa`·`contentId`)가 붙는다. 일정 API는 합친 옛 id를 남긴 id로 풀어 주고(`resolvedIds`),
+풀린 id가 같은 장소는 처음 자리에만 넣는다(뒤에 다시 나온 값은 `duplicateIds`. 같은 id를 두 번 준 경우도 포함).
+뺀 장소가 들어 있으면 410 `PLACE_REMOVED`와 `removedPlaces`(id·사유)를 돌려준다.
+부른 쪽은 그 id만 빼고 다시 부른다 (`docs/error-code.md`).
 
 data-server에 닿지 못하면 502 `DATA_SERVER_UNAVAILABLE`을 돌려준다.
 
