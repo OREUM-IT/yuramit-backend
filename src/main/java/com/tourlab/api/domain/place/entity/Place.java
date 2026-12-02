@@ -16,6 +16,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 // 지도에 찍히는 장소 한 곳. 코스에 속하는지와 무관하게 장소 자체의 사실만 담는다.
+// 지금 API는 이 테이블을 읽지도 쓰지도 않는다. 장소 정본은 yuramit-data(places.json v2)이고
+// data-server를 거쳐 그대로 넘긴다. 찜·일정 저장이 생길 때 쓰려고 지우지 않고 둔다(2026-12 결정).
+// 그때 code에는 정본 id를 그대로 넣는다. 정본 id는 바뀌지 않고, 합친 옛 id는 별칭으로 남는다.
 @Getter
 @Entity
 @Table(

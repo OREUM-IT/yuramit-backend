@@ -29,9 +29,11 @@ public class PlaceController {
   @Operation(
       summary = "장소 목록 조회",
       description =
-          "장소 3,118곳을 반환한다. 전체는 3MB라 region·course 로 거르거나 offset·limit 으로 끊어 받는다."
+          "장소 정본(yuramit-data places.json v2)의 active 장소 4,855곳을 반환한다."
+              + " 합친 옛 id와 뺀 장소는 목록에 없고, 일정 API가 풀거나 410 PLACE_REMOVED로 알린다."
+              + " 전체는 약 5MB라 region·course 로 거르거나 offset·limit 으로 끊어 받는다."
               + " 목록 정렬은 order 를 쓴다. 이름으로 정렬하면 한국어·영어 순서가 갈린다."
-              + " popRank 는 6개 지역 173곳(5.5%)에만 있어 정렬 키로 쓰면 나머지가 한 덩어리로 밀린다."
+              + " popRank 는 6개 지역 173곳(3.6%)에만 있어 정렬 키로 쓰면 나머지가 한 덩어리로 밀린다."
               + " 배지 표시에만 쓴다.")
   @ApiErrorCodeExamples({ErrorCode.INVALID_INPUT_VALUE, ErrorCode.DATA_SERVER_UNAVAILABLE})
   @GetMapping

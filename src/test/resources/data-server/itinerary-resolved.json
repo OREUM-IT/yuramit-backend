@@ -1,0 +1,40 @@
+{
+ "courseId": null,
+ "resolvedIds": {
+  "nax701": "kdx26"
+ },
+ "duplicateIds": [
+  "kdx26"
+ ],
+ "days": 1,
+ "mode": "transit",
+ "dayWindows": [
+  600
+ ],
+ "reordered": false,
+ "placed": 1,
+ "dropped": 0,
+ "totals": {
+  "stayMin": 90,
+  "moveMin": 0,
+  "waitMin": 0,
+  "totalMin": 90
+ },
+ "schedule": [
+  {
+   "day": 1,
+   "order": 1,
+   "placeId": "kdx26",
+   "nameKo": "서울숲",
+   "cat": "heal",
+   "moveMin": 0,
+   "waitMin": 0,
+   "stayMin": 90,
+   "arrive": "09:00",
+   "leave": "10:30",
+   "arriveMin": 540,
+   "leaveMin": 630,
+   "closesBefore": false
+  }
+ ]
+}

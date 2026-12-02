@@ -110,6 +110,15 @@ public class SwaggerConfig {
         return;
       }
       components.addSchemas(ERROR_RESULT_SCHEMA, resolved.schema);
+      // ErrorResult가 가리키는 하위 스키마(RemovedPlace)도 넣는다. 빠지면 문서의 $ref가 끊긴다.
+      if (resolved.referencedSchemas != null) {
+        resolved.referencedSchemas.forEach(
+            (name, schema) -> {
+              if (components.getSchemas() == null || !components.getSchemas().containsKey(name)) {
+                components.addSchemas(name, schema);
+              }
+            });
+      }
     };
   }
 

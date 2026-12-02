@@ -40,6 +40,11 @@ public enum ErrorCode {
   // 409 Conflict
   USER_EMAIL_DUPLICATED(HttpStatus.CONFLICT, "USER_EMAIL_DUPLICATED", "이미 가입된 이메일입니다."),
 
+  // 410 Gone
+  // 장소 정본(yuramit-data)에서 뺀 장소(removed). 원장에 남아 있는 id라 404와 구분한다.
+  // 어느 장소를 왜 뺐는지는 ErrorResult.removedPlaces로 함께 내려간다.
+  PLACE_REMOVED(HttpStatus.GONE, "PLACE_REMOVED", "더 이상 안내하지 않는 장소가 들어 있습니다."),
+
   // 415 Unsupported Media Type
   UNSUPPORTED_MEDIA_TYPE(
       HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "지원하지 않는 Content-Type입니다."),
