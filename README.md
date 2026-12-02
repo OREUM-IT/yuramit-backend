@@ -1,7 +1,29 @@
-# Tour Navigator Backend
+# yuramit-backend
 
-영상 속 장소를 따라 걷는 여행 계획 앱의 API 서버.
-장소·코스 데이터와 회원 인증을 맡고, 추천 계산은 별도 `data-server`(FastAPI)가 맡는다.
+유람잇(Yuramit, 옛 이름 Tour Navigator) API 서버(Spring Boot).
+유람잇은 영상 속 장소를 따라 걷는 여행 계획 앱이다.
+장소·코스 데이터와 회원 인증을 맡고, 추천 계산은 별도 `data-server`(FastAPI, 저장소 `yuramit-data`)가 맡는다.
+
+## 저장소 이동 안내 (2026-12-02)
+
+`TourLabOrganization/backend`를 `OREUM-IT/yuramit-backend`로 옮기면서 이름을 바꿨다.
+옛 주소도 GitHub가 넘겨주지만 새 주소를 쓴다.
+
+| 옛 주소 | 새 주소 |
+|---|---|
+| https://github.com/TourLabOrganization/backend | https://github.com/OREUM-IT/yuramit-backend |
+
+이미 클론해 둔 곳은 원격 주소만 바꾼다.
+
+```bash
+git remote set-url origin https://github.com/OREUM-IT/yuramit-backend.git
+```
+
+- 배포 이미지는 `cd.yml`이 저장소 이름으로 만들므로 `ghcr.io/oreum-it/yuramit-backend`로 바뀐다.
+  옛 이미지 `ghcr.io/tourlaborganization/backend`는 더 갱신되지 않는다
+- 함께 옮긴 저장소: `frontend` → `yuramit-frontend`, `data-server` → `yuramit-data`,
+  `adroid-app` → `yuramit-android`, `Data-Analytics` → `yuramit-analytics`.
+  `Tour-Navigator-App`은 이름 그대로 `OREUM-IT`로 옮겼다
 
 ## 기술 스택
 
@@ -18,11 +40,13 @@
 
 ## 저장소 구성
 
+모두 GitHub `OREUM-IT` 조직에 있다.
+
 | 저장소 | 역할 |
 |---|---|
-| `backend` (이 저장소) | 장소·코스 API, 인증, 배포 |
-| `frontend` | Next.js 웹앱 (Vercel) |
-| `data-server` | 데이터랩·TourAPI 파이프라인과 추천 (FastAPI). 사설 IP라 이 서버만 호출한다 |
+| `yuramit-backend` (이 저장소) | 장소·코스 API, 인증, 배포 |
+| `yuramit-frontend` | Next.js 웹앱 (Vercel) |
+| `yuramit-data` | 데이터랩·TourAPI 파이프라인과 추천 (FastAPI). 사설 IP라 이 서버만 호출한다 |
 | `Tour-Navigator-App` | 기획 프로토타입 · 데이터랩 ETL |
 
 ## 들어 있는 것
