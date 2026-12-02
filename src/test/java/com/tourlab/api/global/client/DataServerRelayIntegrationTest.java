@@ -1,5 +1,7 @@
 package com.tourlab.api.global.client;
 
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -104,6 +106,7 @@ class DataServerRelayIntegrationTest {
         .perform(get("/api/v1/tfi").param("region", "없는곳"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"))
-        .andExpect(jsonPath("$.removedPlaces").doesNotExist());
+        // doesNotExist()는 값이 null이어도 통과한다. 키가 아예 없는지를 직접 본다.
+        .andExpect(jsonPath("$", not(hasKey("removedPlaces"))));
   }
 }
