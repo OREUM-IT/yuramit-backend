@@ -1,0 +1,13 @@
+{
+ "detail": {
+  "message": "뺀 장소가 있습니다: nax40",
+  "removed": [
+   {
+    "id": "nax40",
+    "nameKo": "충주 라이트월드",
+    "reason": "폐장(2022년 철거)",
+    "removedAt": "2026-10-04"
+   }
+  ]
+ }
+}

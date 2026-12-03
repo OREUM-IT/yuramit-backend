@@ -29,7 +29,7 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ErrorResult> handleApiException(ApiException e) {
     ErrorCode errorCode = e.getErrorCode();
     log.warn("[비즈니스 예외] code={}, message={}", errorCode.getCode(), errorCode.getMessage());
-    return ErrorResult.of(errorCode);
+    return ErrorResult.of(errorCode, e.getRemovedPlaces());
   }
 
   // @Valid @RequestBody 검증 실패

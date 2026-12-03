@@ -3,6 +3,8 @@ package com.tourlab.api.domain.place.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
+// data-server /v1/places 한 행. 장소 정본은 yuramit-data places.json(v2)이고 id는 바뀌지 않는다.
+// status 이하 8개는 v2에서 더한 값이다. 이전 data-server면 null로 온다.
 @Schema(description = "장소")
 public record PlaceResponse(
     @Schema(description = "장소 식별자", example = "gj3") String id,
@@ -38,8 +40,21 @@ public record PlaceResponse(
     @Schema(description = "코스 순번에서 빠지는 장소인지") Boolean inactive,
     @Schema(
             description =
-                "데이터랩 인기관광지 순위. 받아둔 6개 지역 173곳(5.5%)에만 있다."
+                "데이터랩 인기관광지 순위. 받아둔 6개 지역 173곳(active 4,855곳의 3.6%)에만 있다."
                     + " 배지로만 쓰고 정렬 키로는 쓰지 않는다. 정렬은 order로 한다",
             example = "3")
         Integer popRank,
+    @Schema(
+            description =
+                "장소 상태. 목록에는 active만 온다."
+                    + " 합친 옛 id(merged)와 뺀 장소(removed)는 일정 API가 풀거나 410으로 알린다",
+            example = "active")
+        String status,
+    @Schema(description = "합친 장소(merged)가 가리키는 남긴 장소 id. active면 null") String aliasOf,
+    @Schema(description = "권역 key", example = "daegyeong") String macro,
+    @Schema(description = "도시 고르기 화면의 도시. 대개 region과 같다", example = "경주") String pickCity,
+    @Schema(description = "5자리 시군구 코드. 모르면 빈 문자열", example = "47130") String signgu,
+    @Schema(description = "공식 중국어 이름. 없으면 null", example = "首尔林") String nameZh,
+    @Schema(description = "공식 일본어 이름. 없으면 null", example = "ソウルの森") String nameJa,
+    @Schema(description = "TourAPI contentid. 아직 채우지 않아 null이다") String contentId,
     @Schema(description = "이 장소가 속한 코스 목록") List<PlaceCourseRefResponse> courses) {}

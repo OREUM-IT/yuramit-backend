@@ -2,7 +2,10 @@ package com.tourlab.api.global.client;
 
 import com.tourlab.api.global.exception.ApiException;
 import com.tourlab.api.global.response.ErrorCode;
+import com.tourlab.api.global.response.ErrorResult.RemovedPlace;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -61,6 +64,12 @@ public class DataServerClient {
         throw ApiException.of(ErrorCode.DATA_SERVER_UNAVAILABLE);
       }
       return body;
+    } catch (HttpClientErrorException.Gone e) {
+      // data-server는 장소 정본에서 뺀 장소(removed)에만 410을 준다. 원장에 있는 id라
+      // 잘못 보낸 값(400)과 다르다. 부른 쪽이 그 장소만 빼고 다시 부를 수 있게 사유를 넘긴다.
+      List<RemovedPlace> removed = readRemovedPlaces(e);
+      log.warn("[뺀 장소] path={}, ids={}", path, removed.stream().map(RemovedPlace::id).toList());
+      throw ApiException.placeRemoved(removed);
     } catch (HttpClientErrorException e) {
       // 4xx는 보낸 값이 잘못됐다는 뜻이다. 서버가 죽은 것처럼 알리면 원인을 못 찾는다.
       log.warn("data-server가 요청을 거절: {} {}", path, e.getResponseBodyAsString());
@@ -76,4 +85,22 @@ public class DataServerClient {
       throw ApiException.of(ErrorCode.DATA_SERVER_UNAVAILABLE);
     }
   }
+
+  // 410 본문을 읽지 못해도 410의 뜻은 하나뿐이라 PLACE_REMOVED로 넘기고, 목록만 비운다.
+  private List<RemovedPlace> readRemovedPlaces(HttpClientErrorException e) {
+    try {
+      GoneBody body = e.getResponseBodyAs(GoneBody.class);
+      if (body != null && body.detail() != null && body.detail().removed() != null) {
+        return body.detail().removed().stream().filter(Objects::nonNull).toList();
+      }
+    } catch (RuntimeException conversionFailure) {
+      log.warn("[뺀 장소] 410 본문을 읽지 못함, cause={}", conversionFailure.getClass().getSimpleName());
+    }
+    return List.of();
+  }
+
+  // FastAPI HTTPException(410, {...}) 본문: {"detail": {"message": ..., "removed": [...]}}
+  record GoneBody(GoneDetail detail) {}
+
+  record GoneDetail(String message, List<RemovedPlace> removed) {}
 }

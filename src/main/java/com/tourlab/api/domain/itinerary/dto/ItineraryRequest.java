@@ -11,7 +11,13 @@ import java.util.List;
 public record ItineraryRequest(
     @Schema(description = "코스 id. 주면 그 코스의 장소를 seq 순서로 쓴다", example = "kings-warden-route")
         String courseId,
-    @Schema(description = "장소 id 목록. courseId 대신 쓴다. 주는 순서가 곧 동선이다") List<String> placeIds,
+    @Schema(
+            description =
+                "장소 id 목록. courseId 대신 쓴다. 주는 순서가 곧 동선이다."
+                    + " 같은 장소는 한 번만 들른다(뒤에 다시 나온 값은 응답 duplicateIds)."
+                    + " 합친 옛 id는 남긴 장소로 풀리고(응답 resolvedIds),"
+                    + " 뺀 장소가 하나라도 있으면 410 PLACE_REMOVED다")
+        List<String> placeIds,
     @Schema(description = "여행 일수", example = "1", defaultValue = "1") Integer days,
     @Schema(description = "이동수단: transit · driving · own", example = "transit") String mode,
     @Schema(description = "출발지 출발 시각", example = "08:00") String depTime,

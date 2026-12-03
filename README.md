@@ -63,7 +63,7 @@ git remote set-url origin https://github.com/OREUM-IT/yuramit-backend.git
 | JPA | `BaseTimeEntity` + `JpaAuditingConfig` |
 | 헬스체크 | `GET /health` |
 | 툴링 | Spotless, `lombok.config`(위험한 lombok 애노테이션 컴파일 차단), pre-commit hook |
-| 테스트 | Testcontainers(PostgreSQL 16) 기반 컨텍스트 로드 + 인증 흐름 통합 테스트 |
+| 테스트 | Testcontainers(PostgreSQL 16) 기반 컨텍스트 로드 + 인증 흐름·data-server 중계 통합 테스트 |
 | CI/CD | CI(포맷+빌드+테스트), CD(GHCR 이미지 → EC2 배포 → 헬스체크), Release(PR 제목 기반 태깅) |
 | 컨벤션 | `CLAUDE.md` + `docs/` 9개 문서 (`AGENTS.md`는 `CLAUDE.md`를 가리키는 포인터) |
 
@@ -102,7 +102,8 @@ data-server가 만든 결과를 넘겨준다. 로그인 없이 부를 수 있다
 
 | 메서드 | 경로 | 내용 |
 |---|---|---|
-| GET | `/api/v1/places` | 장소 1,171곳. `?region=경주`로 거른다 |
+| GET | `/api/v1/places` | 장소 정본의 active 장소 4,855곳. `?region=경주`로 거른다 |
+| POST | `/api/v1/itinerary` | 코스나 장소 목록 → 일자별 도착·출발 시각 |
 | GET | `/api/v1/tfi` | 지역×테마 강도(TFI) |
 | GET | `/api/v1/staytime` | 지역 체류시간과 전국 대비 지수 |
 | GET | `/api/v1/personas` | 사용자 유형과 군집 코드 |
@@ -118,7 +119,14 @@ region 없음 → sources: ["국민여행조사", "외래관광객조사"]
 
 `/api/v1/personas`의 테마 순위는 지역을 반영하지 않은 참고값이다. 실제 추천은 `/api/v1/recommend`로 받는다.
 
-전체 장소 응답은 440KB다. 화면에서는 `?region=`으로 좁혀 쓴다.
+전체 장소 응답은 약 5MB다. 화면에서는 `?region=`으로 좁혀 쓴다.
+
+장소 정본은 `yuramit-data`의 `places.json`(v2)이다. 장소 id는 바뀌지 않는다.
+목록에는 active 장소만 나오고, 장소마다 v2 필드(`status`·`aliasOf`·`macro`·`pickCity`·`signgu`·
+`nameZh`·`nameJa`·`contentId`)가 붙는다. 일정 API는 합친 옛 id를 남긴 id로 풀어 주고(`resolvedIds`),
+풀린 id가 같은 장소는 처음 자리에만 넣는다(뒤에 다시 나온 값은 `duplicateIds`. 같은 id를 두 번 준 경우도 포함).
+뺀 장소가 들어 있으면 410 `PLACE_REMOVED`와 `removedPlaces`(id·사유)를 돌려준다.
+부른 쪽은 그 id만 빼고 다시 부른다 (`docs/error-code.md`).
 
 data-server에 닿지 못하면 502 `DATA_SERVER_UNAVAILABLE`을 돌려준다.
 

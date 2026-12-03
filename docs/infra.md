@@ -30,8 +30,9 @@ docker run -d --name tourlab-db --restart unless-stopped \
 ```
 
 **이미지는 `postgres:16`을 쓴다.** `postgis/postgis`는 arm64 빌드가 없어
-Graviton 인스턴스에서 무한 재시작한다. 좌표 검색은 현재 규모(장소 1,171곳)에서
-일반 쿼리로 충분하다.
+Graviton 인스턴스에서 무한 재시작한다. 좌표 검색은 현재 규모(active 장소 4,855곳)에서도
+일반 쿼리로 충분하다. 지금 장소 API는 이 DB의 `places` 테이블을 쓰지 않고
+data-server(`yuramit-data`의 `places.json`)를 그대로 넘긴다.
 
 ## 보안 그룹
 
