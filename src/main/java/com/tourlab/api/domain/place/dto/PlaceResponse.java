@@ -40,7 +40,7 @@ public record PlaceResponse(
     @Schema(description = "코스 순번에서 빠지는 장소인지") Boolean inactive,
     @Schema(
             description =
-                "데이터랩 인기관광지 순위. 받아둔 6개 지역 173곳(active 4,855곳의 3.6%)에만 있다."
+                "데이터랩 인기관광지 순위. 받아둔 6개 지역 173곳(active 4,827곳의 3.6%)에만 있다."
                     + " 배지로만 쓰고 정렬 키로는 쓰지 않는다. 정렬은 order로 한다",
             example = "3")
         Integer popRank,

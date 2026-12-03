@@ -102,7 +102,7 @@ data-server가 만든 결과를 넘겨준다. 로그인 없이 부를 수 있다
 
 | 메서드 | 경로 | 내용 |
 |---|---|---|
-| GET | `/api/v1/places` | 장소 정본의 active 장소 4,855곳. `?region=경주`로 거른다 |
+| GET | `/api/v1/places` | 장소 정본의 active 장소 4,827곳. `?region=경주`로 거른다 |
 | POST | `/api/v1/itinerary` | 코스나 장소 목록 → 일자별 도착·출발 시각 |
 | GET | `/api/v1/tfi` | 지역×테마 강도(TFI) |
 | GET | `/api/v1/staytime` | 지역 체류시간과 전국 대비 지수 |
@@ -129,6 +129,26 @@ region 없음 → sources: ["국민여행조사", "외래관광객조사"]
 부른 쪽은 그 id만 빼고 다시 부른다 (`docs/error-code.md`).
 
 data-server에 닿지 못하면 502 `DATA_SERVER_UNAVAILABLE`을 돌려준다.
+
+### 장소 좌표의 데이터 출처 (Overture Maps)
+
+`/api/v1/places`가 넘겨주는 장소 좌표에는 [Overture Maps](https://overturemaps.org) 데이터가 들어 있다.
+`yuramit-data`가 장소 좌표를 고칠 때 Overture Maps places 테마(릴리스 2026-09-23.1)를 근거로 썼고,
+지금 좌표가 그 고침인 active 장소가 1,192곳이다(Overture 장소 점 좌표를 그대로 쓴 693곳, 대조만 한 499곳).
+옮긴 것은 좌표 값뿐이다(이름·주소·카테고리 없음).
+
+- 표기: © Overture Maps Foundation
+- 라이선스: places 테마는 [CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/),
+  그중 Foursquare에서 온 레코드는 [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)이다.
+  어느 좌표가 Foursquare 레코드에서 왔는지 기록하지 않았으므로 둘 다 적용된다
+- 표기 전문과 해당 범위는 `yuramit-data`의 [`NOTICE`](https://github.com/OREUM-IT/yuramit-data/blob/develop/NOTICE),
+  라이선스 전문은 [`LICENSES/`](https://github.com/OREUM-IT/yuramit-data/tree/develop/LICENSES)에 있다
+- 이 서버는 좌표를 저장하지 않고 data-server 응답을 넘기기만 한다.
+  이 좌표를 화면에 보여 주거나 다시 배포하는 쪽은 위 표기를 함께 보여 준다
+- data-server는 같은 표기와 라이선스를 `GET /v1/attribution`(라이선스 전문은
+  `GET /v1/attribution/licenses/{spdx}`)으로 주는 경로를 더하고 있다
+  (`yuramit-data` `claude/places-after-migration` 브랜치, 2026-12-03 기준 develop 머지 전).
+  이 서버는 아직 그 경로를 중계하지 않는다
 
 ### 인증
 
