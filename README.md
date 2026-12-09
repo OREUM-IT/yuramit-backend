@@ -72,7 +72,9 @@ API 경로 · 요청 · 응답 본문(`/v3/api-docs` 포함)과 동작은 그대
 
   옛 `package` 줄이 남은 클래스는 `@SpringBootApplication`이 찾는 `com.oreumit.yuramit` 밖이라 빈으로 등록되지 않고,
   그 안의 컨트롤러 · `@Component` · `@Configuration`이 배포에서 소리 없이 빠진다.
-  나오면 `package` · `import`를 `com.oreumit.yuramit...`로 고치고 파일을 같은 이름의 폴더로 옮긴다
+  나오면 `package` · `import`를 `com.oreumit.yuramit...`로 고치고 파일을 같은 이름의 폴더로 옮긴다.
+  놓쳐도 테스트 `PackageLayoutTest`가 컴파일된 메인 · 테스트 클래스가 모두 `com.oreumit.yuramit` 아래인지
+  검사하므로 `./gradlew build`(CI)가 실패한다
 - 바꾸기 전에 빌드한 `build/libs/`에는 옛 jar가 남는다. 로컬에서 이미지를 만들기 전에 `clean`한다 (아래 「로컬에서 이미지 빌드」)
 
 ## 기술 스택
@@ -113,7 +115,7 @@ API 경로 · 요청 · 응답 본문(`/v3/api-docs` 포함)과 동작은 그대
 | JPA | `BaseTimeEntity` + `JpaAuditingConfig` |
 | 헬스체크 | `GET /health` |
 | 툴링 | Spotless, `lombok.config`(위험한 lombok 애노테이션 컴파일 차단), pre-commit hook |
-| 테스트 | Testcontainers(PostgreSQL 16) 기반 컨텍스트 로드 + 가짜 Supabase Auth 인증·data-server 중계 통합 테스트 |
+| 테스트 | Testcontainers(PostgreSQL 16) 기반 컨텍스트 로드 + 가짜 Supabase Auth 인증·data-server 중계 통합 테스트 + `PackageLayoutTest`(모든 클래스가 `com.oreumit.yuramit` 아래인지 검사. 스프링 컨텍스트도 Docker도 없이 돈다) |
 | CI/CD | CI(포맷+빌드+테스트), CD(GHCR 이미지 → EC2 배포 → 헬스체크), Release(PR 제목 기반 태깅) |
 | 컨벤션 | `CLAUDE.md` + `docs/` 9개 문서 (`AGENTS.md`는 `CLAUDE.md`를 가리키는 포인터) |
 
