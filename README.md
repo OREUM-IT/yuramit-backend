@@ -2,7 +2,8 @@
 
 유람잇(Yuramit, 옛 이름 Tour Navigator) API 서버(Spring Boot).
 유람잇은 영상 속 장소를 따라 걷는 여행 계획 앱이다.
-장소·코스 데이터와 회원 인증을 맡고, 추천 계산은 별도 `data-server`(FastAPI, 저장소 `yuramit-data`)가 맡는다.
+장소·코스 데이터와 로그인 회원 확인을 맡고, 추천 계산은 별도 `data-server`(FastAPI, 저장소 `yuramit-data`)가 맡는다.
+회원 계정은 오름잇(oreumit) Supabase 계정을 쓴다. 이 서버는 계정을 만들거나 토큰을 발급하지 않는다.
 
 ## 저장소 이동 안내 (2026-12-02)
 
@@ -34,7 +35,7 @@ git remote set-url origin https://github.com/OREUM-IT/yuramit-backend.git
 | 빌드 | Gradle 9.5.1 (wrapper) |
 | 데이터베이스 | PostgreSQL 16 |
 | API 문서 | springdoc-openapi 3.0.3 (Swagger UI) |
-| 인증 | Spring Security 7 + JWT (oauth2 resource server) |
+| 인증 | Spring Security 7 oauth2 resource server(opaque token) — 오름잇 Supabase Auth로 토큰 확인 |
 | 코드 포맷 | Spotless + google-java-format 1.22.0 |
 | 배포 | GitHub Actions → GHCR → EC2 (arm64) + nginx + certbot |
 
@@ -44,7 +45,7 @@ git remote set-url origin https://github.com/OREUM-IT/yuramit-backend.git
 
 | 저장소 | 역할 |
 |---|---|
-| `yuramit-backend` (이 저장소) | 장소·코스 API, 인증, 배포 |
+| `yuramit-backend` (이 저장소) | 장소·코스 API, 로그인 회원 확인, 배포 |
 | `yuramit-frontend` | Next.js 웹앱 (Vercel) |
 | `yuramit-data` | 데이터랩·TourAPI 파이프라인과 추천 (FastAPI). 사설 IP라 이 서버만 호출한다 |
 | `Tour-Navigator-App` | 기획 프로토타입 · 데이터랩 ETL |
@@ -54,16 +55,16 @@ git remote set-url origin https://github.com/OREUM-IT/yuramit-backend.git
 | 영역 | 내용 |
 |---|---|
 | 장소·분석 | data-server 중계 5종. 계산은 data-server에서 끝나고 여기서는 넘겨주기만 한다 |
-| 도메인 | `places` · `courses` · `course_places` 엔티티, `users` · `refresh_tokens` |
+| 도메인 | `places` · `courses` · `course_places` 엔티티 (`users` · `refresh_tokens`는 「사용 중지」, `docs/entity.md`) |
 | 공통 응답 | `ApiResult` / `ErrorResult` / `SuccessCode` / `ErrorCode` |
 | 예외 처리 | `ApiException` + `GlobalExceptionHandler` (12개 핸들러) |
 | API 문서 | `SwaggerConfig` + `@ApiErrorCodeExample(s)` — 에러 코드 상수에서 응답 예시 생성 |
-| 인증 | 이메일·비밀번호 로그인, JWT access/refresh 발급, refresh token 회전, 로그아웃 |
-| 인가 | `Role`(USER/ADMIN) + `@EnableMethodSecurity`, 401/403 JSON 응답 핸들러 |
+| 인증 | 오름잇 Supabase access token 확인(`GET /auth/v1/user`), 성공만 짧게 캐시 |
+| 인가 | `@EnableMethodSecurity`, 401/503/403 JSON 응답 핸들러 |
 | JPA | `BaseTimeEntity` + `JpaAuditingConfig` |
 | 헬스체크 | `GET /health` |
 | 툴링 | Spotless, `lombok.config`(위험한 lombok 애노테이션 컴파일 차단), pre-commit hook |
-| 테스트 | Testcontainers(PostgreSQL 16) 기반 컨텍스트 로드 + 인증 흐름·data-server 중계 통합 테스트 |
+| 테스트 | Testcontainers(PostgreSQL 16) 기반 컨텍스트 로드 + 가짜 Supabase Auth 인증·data-server 중계 통합 테스트 |
 | CI/CD | CI(포맷+빌드+테스트), CD(GHCR 이미지 → EC2 배포 → 헬스체크), Release(PR 제목 기반 태깅) |
 | 컨벤션 | `CLAUDE.md` + `docs/` 9개 문서 (`AGENTS.md`는 `CLAUDE.md`를 가리키는 포인터) |
 
@@ -152,24 +153,27 @@ data-server에 닿지 못하면 502 `DATA_SERVER_UNAVAILABLE`을 돌려준다.
 
 ### 인증
 
+유람잇 계정은 오름잇(oreumit) Supabase 계정이다. 웹·앱이 오름잇 Supabase로 로그인하고
+받은 access token을 `Authorization: Bearer`로 보낸다. 이 서버는 그 토큰을 Supabase Auth에 물어 확인한다.
+
 | 메서드 | 경로 | 인증 |
 |---|---|---|
-| POST | `/api/v1/auth/signup` | 불필요 |
-| POST | `/api/v1/auth/login` | 불필요 |
-| POST | `/api/v1/auth/reissue` | 불필요 |
-| POST | `/api/v1/auth/logout` | access token |
-| GET | `/api/v1/users/me` | access token |
+| GET | `/api/v1/users/me` | 오름잇 Supabase access token. 오름잇 계정(id·email·nickname·providers)을 준다 |
 | GET | `/health` | 불필요 |
 
-자세한 규약은 `docs/security.md`.
+토큰이 잘못되면 401 `AUTH_TOKEN_INVALID`, Supabase에 닿지 못하면 503 `AUTH_SERVER_UNAVAILABLE`이다.
+
+**자체 회원가입·로그인·카카오 로그인·재발급·로그아웃 API(`/api/v1/auth/*`)는 2026-12에 지웠다.**
+옛 웹 배포(`OREUM-IT/yuramit-frontend`, `tour-navigator.vercel.app`)가 이 API로 로그인했으므로
+배포 후 그쪽 로그인은 동작하지 않는다(받아들인 결정). 자세한 규약은 `docs/security.md`.
 
 ## 들어 있지 않은 것
 
 **코스 API.** 어느 장소가 어느 코스에 몇 번째로 들어가는지는 data-server가 아직 내려주지
 않는다(`/v1/places`에 순번과 코스 이름이 없다). 나오면 중계를 붙인다.
 
-그 밖에 장소 시드 데이터, 찜·일정 저장, 마이그레이션 도구, 소셜 로그인, 비밀번호 재설정,
-이메일 발송, 파일 업로드, APM 에이전트.
+그 밖에 장소 시드 데이터, 찜·일정 저장, 마이그레이션 도구, 파일 업로드, APM 에이전트.
+회원가입·소셜 로그인·비밀번호 재설정은 오름잇 Supabase가 맡으므로 이 서버에 두지 않는다.
 
 스키마는 Hibernate `ddl-auto`가 만든다. 로컬은 `update`, 테스트는 `create-drop`이다.
 운영에 올리기 전에 마이그레이션 도구를 붙이고 `validate`로 바꾼다 (`docs/entity.md`).
@@ -186,12 +190,13 @@ docker compose -f docker-compose.dev.yml up -d
 cp .env.example .env
 ```
 
-`.env.example`의 로컬 값은 위 컨테이너에 그대로 맞춰져 있다. 채워야 하는 건 둘이다.
+`.env.example`의 로컬 값은 위 컨테이너에 그대로 맞춰져 있다. 채워야 하는 건 셋이다.
 
 | 이름 | 설명 |
 |---|---|
-| `JWT_SECRET` | HS256 서명 키. **32바이트 이상**이어야 기동한다. `openssl rand -base64 48` |
 | `DATA_SERVER_URL` | data-server 주소. 없으면 기동하지 않는다 |
+| `SUPABASE_URL` | 오름잇 Supabase 프로젝트 주소(`https://<ref>.supabase.co`). 없으면 보호 API만 503 |
+| `SUPABASE_PUBLISHABLE_KEY` | 오름잇 Supabase publishable 키. `sb_secret_` 키는 받지 않는다 |
 
 **`.env`를 읽어 주는 라이브러리는 없다.** 파일만 만들어 두면 값이 들어가지 않으니 직접 내보낸다.
 

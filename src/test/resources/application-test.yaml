@@ -3,10 +3,10 @@ spring:
     hibernate:
       ddl-auto: create-drop
 
-jwt:
-  secret: test-jwt-secret-key-for-unit-tests-please-ignore
-  access-token-expiry: 30m
-  refresh-token-expiry: 14d
+# 기본은 오름잇 Supabase 설정이 없는 상태다. 인증을 확인하는 테스트는 가짜 Auth 서버 주소를 직접 넣는다.
+supabase:
+  url: ""
+  publishable-key: ""
 
 cors:
   allowed-origins: http://localhost:3000
@@ -14,6 +14,3 @@ cors:
 # 테스트는 data-server를 부르지 않는다. 설정이 비면 컨텍스트가 뜨지 않으므로 값만 채워 둔다.
 data-server:
   base-url: http://localhost:8000
-
-kakao:
-  app-id: 1234

@@ -1,77 +1,109 @@
 # 인증
 
-이메일·비밀번호 또는 카카오 SDK의 access token으로 로그인하고 자체 JWT를 발급하는 구조다.
-카카오 계정은 `users.kakao_id`로 식별하며 이메일 계정과 자동 연결하지 않는다.
+**유람잇 계정은 오름잇(oreumit) Supabase 계정이다.** 이 서버는 계정을 만들거나 토큰을 발급하지 않는다.
+웹(`yuramit-web`)과 Android 앱이 오름잇 Supabase로 로그인하고, 받은 access token을 이 서버에 그대로 보낸다.
+이 서버는 그 토큰을 오름잇 Supabase Auth 서버에 물어서 확인한다.
 
 | 하는 일 | 위치 |
 |---|---|
-| 토큰 발급·재발급·폐기 | `domain/auth` |
-| 토큰 검증과 인가 | `global/security` + `global/config/SecurityConfig` |
-| 사용자 저장 | `domain/user` |
+| 토큰 확인 | `global/security/service/SupabaseTokenIntrospector` |
+| 설정(주소·키·시간 제한·캐시) | `global/security/SupabaseProperties` |
+| 인가·공개 경로 | `global/config/SecurityConfig` |
+| 401/503·403 응답 | `global/security/handler` |
 
 ## 엔드포인트
 
 | 메서드 | 경로 | 인증 |
 |---|---|---|
-| POST | `/api/v1/auth/signup` | 불필요 |
-| POST | `/api/v1/auth/login` | 불필요 |
-| POST | `/api/v1/auth/kakao` | 불필요 (카카오 access token을 본문으로 받는다) |
-| POST | `/api/v1/auth/reissue` | 불필요 (refresh token을 본문으로 받는다) |
-| POST | `/api/v1/auth/logout` | access token |
-| GET | `/api/v1/users/me` | access token |
+| GET | `/api/v1/users/me` | 오름잇 Supabase access token |
 
-공개 엔드포인트를 추가할 때는 `SecurityConfig`의 `PUBLIC_GET_PATHS` / `PUBLIC_POST_PATHS`에 넣는다.
-메서드를 구분해서 등록한다. 경로만 열면 같은 경로의 다른 메서드까지 열린다.
+공개 엔드포인트를 추가할 때는 `SecurityConfig`의 `PUBLIC_PATHS` / `PUBLIC_POST_PATHS`에 넣는다.
+`PUBLIC_POST_PATHS`는 POST만 연다. `PUBLIC_PATHS`는 메서드를 가리지 않고 연다(예전부터 열어 둔 경로).
+새 경로는 메서드를 구분해서 등록한다. 경로만 열면 같은 경로의 다른 메서드까지 열린다.
 
-## 토큰
+**공개 경로에서는 토큰을 확인하지 않는다.** `Authorization` 헤더가 붙어 와도 무시한다.
+공개 API는 로그인 회원을 쓰지 않으므로, Supabase가 멎거나 토큰이 만료돼도 공개 API는 계속 응답한다.
 
-- access token은 `Authorization: Bearer <token>` 헤더로 보낸다. 만료는 30분
-- refresh token은 재발급 요청 본문으로만 보낸다. 만료는 14일
-- 두 토큰은 `typ` 클레임(`access` / `refresh`)으로 구분한다.
-  `SecurityConfig`의 디코더가 `typ=access`가 아닌 토큰을 거부하므로,
-  refresh token을 `Authorization` 헤더에 실어도 통과하지 않는다
-- 토큰에 담는 것은 사용자 ID(`sub`)와 `typ`뿐이다. 권한과 사용자 상태는 요청마다 DB에서 읽는다.
-  토큰에 권한을 담으면 권한을 회수해도 토큰 만료까지 살아 있다
+### 걷어낸 엔드포인트 (2026-12)
 
-## refresh token 저장
+자체 계정을 쓰던 아래 API는 지웠다. 이제 공개 경로가 아니므로 부르면 401이다.
 
-`refresh_tokens` 테이블에 **SHA-256 해시로** 저장한다. 원문을 넣지 않는다.
+| 메서드 | 경로 |
+|---|---|
+| POST | `/api/v1/auth/signup` · `/api/v1/auth/login` · `/api/v1/auth/kakao` · `/api/v1/auth/reissue` · `/api/v1/auth/logout` |
 
-- DB만 유출되면 저장된 값으로는 인증할 수 없다
-- 비밀번호와 달리 salt를 쓰지 않는다. 토큰은 난수라 무차별 대입 대상이 아니다
-- **재발급하면 쓴 토큰을 지우고 새로 발급한다(회전).** 같은 refresh token은 두 번 쓰이지 않는다
-- 로그아웃은 그 사용자의 refresh token을 전부 지운다.
-  access token은 만료까지 유효하다. 즉시 끊어야 하면 별도 차단 목록이 필요하다
+카카오 로그인 안내(`docs/kakao-login.md`)와 `KAKAO_APP_ID`·`JWT_SECRET` 설정도 함께 지웠다.
+카카오·구글 등 소셜 로그인은 오름잇 Supabase의 provider가 맡는다.
 
-만료된 행은 자동으로 지워지지 않는다.
-`RefreshTokenRepository.deleteByExpiresAtBefore`가 있으니 주기적으로 부를 스케줄러가 필요하면
-`@Scheduled`를 붙인 컴포넌트를 만들고 `@EnableScheduling`을 함께 켠다.
+**옛 웹 배포(`OREUM-IT/yuramit-frontend`, `tour-navigator.vercel.app`)가 이 API로 로그인했다.**
+이 변경을 배포하면 그 배포의 로그인·회원가입은 동작하지 않는다. 팀이 받아들인 결정이다.
+그 배포의 공개 화면(장소·분석·일정)은 공개 API만 쓰므로 그대로 동작한다.
 
-## 비밀번호
+## 토큰 확인
 
-- `BCryptPasswordEncoder`로 해시해서 저장한다. `users.password`는 `VARCHAR(60)`,
-  BCrypt 해시의 길이와 정확히 같다
-- `PasswordEncoderFactories.createDelegatingPasswordEncoder()`를 쓰면 `{bcrypt}` 접두사가 붙어
-  68자가 된다. 컬럼 길이를 함께 늘리지 않으면 저장 시점에 잘린다
-- 로그인 실패는 이메일이 없든 비밀번호가 틀리든 `AUTH_LOGIN_FAILED` 하나로 응답한다.
-  구분해서 응답하면 가입 여부를 확인하는 수단이 된다
-- 카카오 계정은 이메일과 비밀번호가 없으며, 이메일·비밀번호 로그인으로 인증할 수 없다
+`Authorization: Bearer <오름잇 Supabase access token>`으로 보낸다.
+`SupabaseTokenIntrospector`가 요청마다(캐시가 없으면) 다음을 부른다.
 
-## 카카오 로그인
+```http
+GET {SUPABASE_URL}/auth/v1/user
+apikey: {SUPABASE_PUBLISHABLE_KEY}
+Authorization: Bearer <토큰>
+```
 
-- 프론트 SDK에서 받은 카카오 access token을 `POST /api/v1/auth/kakao`의 `accessToken`으로 전달한다
-- 서버는 카카오 `access_token_info` API에서 토큰 유효성과 `app_id`를 확인한다.
-  `app_id`는 서버에 설정된 `KAKAO_APP_ID`와 같아야 한다
-- 검증된 카카오 회원번호(`id`)로 사용자를 찾거나 새로 만든 후 기존 방식으로 자체 access·refresh token을 발급한다
-- 새 카카오 사용자는 이메일·비밀번호가 없고 닉네임은 `카카오 사용자`로 시작한다.
-  기존 DB에는 `docs/kakao-login.md`의 스키마 변경이 먼저 필요하다
+- 토큰을 직접 풀어 서명을 확인하지 않는다. Supabase Auth가 확인한 결과만 믿는다.
+  오름잇 백엔드(`requireMember`)와 `yuramit-web`(travel-cloud)도 같은 방식이다
+- Spring Security의 `oauth2ResourceServer().opaqueToken()`에 이 introspector를 넣었다
+- 시간 제한은 연결 3초, 응답 5초(`supabase.connect-timeout` / `supabase.read-timeout`).
+  리다이렉트는 따라가지 않는다. 응답 본문은 64KB까지만 읽는다
+- 응답의 `id`가 uuid가 아니면 확인하지 못한 것으로 본다(503)
+- 토큰이 8192자를 넘으면 부르지 않고 401로 거절한다
+- **토큰 원문을 로그·예외 메시지에 남기지 않는다.** 캐시 키도 SHA-256 해시다
+
+### 설정
+
+| 환경변수 | 내용 |
+|---|---|
+| `SUPABASE_URL` | 오름잇 Supabase 프로젝트 주소. `https://<ref>.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | 오름잇 Supabase publishable 키(공개용 키) |
+
+- 주소는 `https`이고 경로·쿼리·계정 정보가 없어야 한다(로컬 가짜 서버만 `http://localhost` · `127.0.0.1`).
+  `yuramit-web`의 `parseSupabaseUrl`과 같은 규칙이다
+- 키는 `sb_publishable_...`(또는 옛 anon 키)를 쓴다. `sb_secret_...`은 RLS를 건너뛰는 서버 전용 키라 받지 않는다
+- 두 값은 공개용이지만 코드와 문서에 적지 않고 환경변수에서만 읽는다
+- 키가 형식은 맞는데 다른 프로젝트의 키면 Supabase가 401을 주므로 **모든 토큰이 401**이 된다.
+  배포 후 로그인한 회원이 전부 401을 받으면 두 값이 같은 오름잇 프로젝트의 것인지 먼저 본다
+- **값이 없거나 형식이 틀려도 앱은 뜬다.** 기동할 때 경고 로그를 남기고(값은 남기지 않는다),
+  공개 API는 그대로, 토큰을 실은 보호 API 요청만 503 `AUTH_SERVER_UNAVAILABLE`로 거절한다
+
+### 캐시
+
+확인에 성공한 토큰만 인스턴스 메모리에 잠깐 둔다.
+
+- 유효 시간은 `supabase.cache-ttl`(기본 60초)과 **토큰의 `exp` 중 이른 쪽**이다.
+  `exp`를 읽지 못하는 토큰은 캐시하지 않는다. `0s`면 캐시하지 않는다
+- 401·503 같은 **실패는 캐시하지 않는다.** 다음 요청이 다시 물어본다
+- 최대 1000개. 차면 만료된 것을 지우고, 그래도 차 있으면 새로 넣지 않는다
+- 감수하는 것: 오름잇에서 로그아웃하거나 세션이 끊겨도 이 서버는 최대 60초 동안 그 토큰을 받아들인다.
+  Supabase access token 자체가 `exp`(기본 1시간)까지 서명상 유효하므로, 이 60초가 새로 여는 위험은 작다.
+  즉시 끊어야 하는 기능이 생기면 `cache-ttl`을 `0s`로 둔다
+- 닉네임·이메일을 바꾸면 `/users/me`에 최대 60초 늦게 반영된다
 
 ## 인증 실패 응답
 
 **`GlobalExceptionHandler`는 인증 실패를 잡지 못한다.**
 인증은 서블릿 필터에서 끝나고, 예외가 `@RestControllerAdvice`까지 오지 않는다.
 
-- 401은 `JwtAuthenticationEntryPoint`, 403은 `CustomAccessDeniedHandler`가 응답을 직접 만든다
+| 상황 | 응답 |
+|---|---|
+| 토큰 없음, 형식이 틀림, Supabase가 4xx로 거절(만료·위조·로그아웃) | 401 `AUTH_TOKEN_INVALID` |
+| 설정 없음, Supabase 시간 초과·연결 실패·5xx·429, 모양이 다른 응답 | 503 `AUTH_SERVER_UNAVAILABLE` |
+| 권한 부족 | 403 `AUTH_FORBIDDEN` |
+
+- 503을 401과 나눈 이유: 토큰 탓이 아니다. FE는 401이면 다시 로그인시키고,
+  503이면 로그인 상태를 지우지 않고 잠시 후 다시 시도한다. 오름잇 `requireMember`도 5xx를 503으로 답한다
+- 401·503은 `ApiAuthenticationEntryPoint`, 403은 `CustomAccessDeniedHandler`가 응답을 직접 만든다.
+  `BearerTokenAuthenticationFilter`의 기본 실패 처리는 503 쪽 예외(`AuthenticationServiceException`)를
+  다시 던져 500을 만든다. `SecurityConfig`가 모든 실패를 진입점으로 보내도록 바꿔 둔다
 - 두 핸들러는 `ErrorResult`를 직렬화해서 쓴다. 컨트롤러를 타는 에러와 본문 형식이 같다
 - 인증 에러의 응답 형식을 바꿀 일이 생기면 이 두 곳과 `GlobalExceptionHandler`를 함께 고친다
 
@@ -79,14 +111,18 @@
 
 ```java
 public ResponseEntity<ApiResult<Xxx>> handler(@AuthenticationPrincipal UserPrincipal principal) {
-  Long userId = principal.id();
+  String userId = principal.id(); // 오름잇 Supabase 사용자 id(uuid, 소문자)
 }
 ```
 
-`UserPrincipal`은 ID와 `Role`만 들고 있다. 사용자 정보가 더 필요하면 서비스에서 조회한다.
+`UserPrincipal`은 Supabase가 준 `id`·`email`·`nickname`(`user_metadata.oreum_profile.nickname`)·
+`providers`를 들고 있다. 이메일·닉네임은 없을 수 있다(소셜 회원).
+회원별 데이터를 이 서버 DB에 저장할 일이 생기면 이 uuid를 키로 쓴다. 이 서버에는 회원 테이블이 없다.
 
 ## 권한
 
-- `Role`은 `USER` / `ADMIN`이고, `UserPrincipal.getAuthorities()`가 `ROLE_` 접두사를 붙인다
-- `@EnableMethodSecurity`가 켜져 있어 `@PreAuthorize("hasRole('ADMIN')")`을 바로 쓸 수 있다
+- 지금은 관리자 전용 API가 없어서 `Role`을 두지 않는다. 로그인한 회원은 모두 같은 권한이다
+- `@EnableMethodSecurity`는 켜 둔다. 관리자 API가 생기면 오름잇의 `JEJU_ADMIN_USER_IDS`처럼
+  관리자 uuid 목록을 환경변수로 받아 `UserPrincipal.getAuthorities()`에 `ROLE_ADMIN`을 붙이는 방식으로 더한다.
+  권한을 토큰이나 클라이언트가 보낸 값에서 읽지 않는다
 - 권한이 모자라면 `CustomAccessDeniedHandler`가 403 `AUTH_FORBIDDEN`으로 응답한다

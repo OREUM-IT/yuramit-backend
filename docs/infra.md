@@ -110,6 +110,25 @@ docker exec app-certbot certbot renew --dry-run
 테이블은 앱이 뜰 때 JPA가 만든다(`ddl-auto: update`). 수동 생성 불필요.
 운영 단계로 가면 Flyway 같은 마이그레이션 도구로 교체해야 한다.
 
+## app.env
+
+API 서버 `~/app/app.env`를 `docker-compose.yml`의 `app` 컨테이너가 `env_file`로 읽는다.
+키 목록과 설명은 저장소의 `.env.example`이 기준이다. 값은 이 문서와 저장소에 적지 않는다.
+
+| 키 | 비고 |
+|---|---|
+| `DOMAIN` | nginx·인증서와 `cd.yml` 헬스체크가 쓴다 |
+| `DB_URL` `DB_USERNAME` `DB_PASSWORD` | DB 인스턴스의 사설 IP |
+| `CORS_ALLOWED_ORIGINS` | 쉼표 구분 |
+| `DATA_SERVER_URL` | data-server 사설 IP |
+| `SUPABASE_URL` `SUPABASE_PUBLISHABLE_KEY` | 오름잇 Supabase 프로젝트 (`docs/security.md`) |
+
+**오름잇 계정 통합(2026-12)으로 바뀐 것.**
+
+- `SUPABASE_URL`·`SUPABASE_PUBLISHABLE_KEY`를 새로 넣는다. 없으면 앱은 뜨지만 로그인이 필요한 API가 전부 503이다
+- `JWT_SECRET`·`KAKAO_APP_ID`는 더 읽지 않는다. 남아 있어도 해롭지 않지만 지운다
+- API 서버에서 `https://<ref>.supabase.co`로 나가는 HTTPS(443)가 열려 있어야 한다
+
 ## 비밀번호
 
 `app.env`(API 서버 `~/app/app.env`)에만 둔다. 이 문서와 저장소에는 적지 않는다.

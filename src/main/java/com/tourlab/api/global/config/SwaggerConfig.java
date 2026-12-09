@@ -64,10 +64,14 @@ public class SwaggerConfig {
             new Components()
                 .addSecuritySchemes(
                     "bearerAuth",
+                    // 오름잇 Supabase access token(JWT). 이 서버는 토큰을 발급하지 않는다 (docs/security.md).
                     new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP)
                         .scheme("bearer")
-                        .bearerFormat("JWT")))
+                        .bearerFormat("JWT")
+                        .description(
+                            "오름잇(oreumit) Supabase 로그인으로 받은 access token."
+                                + " 이 서버에는 로그인·토큰 발급 API가 없다.")))
         .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
   }
 
