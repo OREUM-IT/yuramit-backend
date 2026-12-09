@@ -25,6 +25,10 @@ git remote set-url origin https://github.com/OREUM-IT/yuramit-backend.git
 - 함께 옮긴 저장소: `frontend` → `yuramit-frontend`, `data-server` → `yuramit-data`,
   `adroid-app` → `yuramit-android`, `Data-Analytics` → `yuramit-analytics`.
   `Tour-Navigator-App`은 이름 그대로 `OREUM-IT`로 옮겼다
+- 웹은 그 뒤(2026-12-03) `yuramit-frontend`에서 `yuramit-web`(비공개)으로 옮겼다.
+  `yuramit-frontend`는 그 뒤에도 장소 데이터 PR 몇 개를 2026-12-04까지 받았고, 그 PR들은 2026-12-09에
+  `yuramit-web`에 합쳐졌다. 이제 `yuramit-frontend`는 새 변경을 받지 않고,
+  그 옛 배포(`https://tour-navigator.vercel.app`)만 당분간 돈다
 
 ## 코드 이름 변경 (2026-12-09)
 
@@ -97,7 +101,7 @@ API 경로 · 요청 · 응답 본문(`/v3/api-docs` 포함)과 동작은 그대
 | 저장소 | 역할 |
 |---|---|
 | `yuramit-backend` (이 저장소) | 장소·코스 API, 로그인 회원 확인, 배포 |
-| `yuramit-frontend` | Next.js 웹앱 (Vercel) |
+| `yuramit-web` (비공개) | Next.js 웹앱 (Vercel). 지금은 이 서버를 서버 쪽에서만 부른다. 옛 `yuramit-frontend`는 동결 |
 | `yuramit-data` | 데이터랩·TourAPI 파이프라인과 추천 (FastAPI). 사설 IP라 이 서버만 호출한다 |
 | `Tour-Navigator-App` | 기획 프로토타입 · 데이터랩 ETL |
 
