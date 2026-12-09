@@ -129,6 +129,12 @@ API 서버 `~/app/app.env`를 `docker-compose.yml`의 `app` 컨테이너가 `env
 - `JWT_SECRET`·`KAKAO_APP_ID`는 더 읽지 않는다. 남아 있어도 해롭지 않지만 지운다
 - API 서버에서 `https://<ref>.supabase.co`로 나가는 HTTPS(443)가 열려 있어야 한다
 
+**코드 이름 변경(2026-12-09)으로 바뀐 것.**
+
+- 앱 클래스의 로거 이름이 `com.tourlab.api...`에서 `com.oreumit.yuramit...`로 바뀌었다.
+  `LOGGING_LEVEL_COM_TOURLAB_API...` 같은 키가 있으면 오류 없이 더 듣지 않으므로
+  `develop` 머지(= 배포) 전에 `LOGGING_LEVEL_COM_OREUMIT_YURAMIT...`로 바꾼다 (README 「코드 이름 변경」)
+
 ## 비밀번호
 
 `app.env`(API 서버 `~/app/app.env`)에만 둔다. 이 문서와 저장소에는 적지 않는다.

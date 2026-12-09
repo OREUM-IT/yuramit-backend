@@ -5,7 +5,7 @@ plugins {
 	id 'com.diffplug.spotless' version '8.4.0'
 }
 
-group = 'com.tourlab'
+group = 'com.oreumit'
 version = '0.0.1-SNAPSHOT'
 
 java {

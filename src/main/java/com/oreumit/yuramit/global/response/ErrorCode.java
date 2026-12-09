@@ -1,0 +1,60 @@
+package com.oreumit.yuramit.global.response;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+@RequiredArgsConstructor
+@Getter
+public enum ErrorCode {
+
+  // 400 Bad Request
+  BAD_REQUEST(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "요청 파라미터가 올바르지 않습니다."),
+  INVALID_INPUT_VALUE(HttpStatus.BAD_REQUEST, "INVALID_INPUT_VALUE", "입력값 검증에 실패했습니다."),
+  INVALID_TYPE_VALUE(HttpStatus.BAD_REQUEST, "INVALID_TYPE_VALUE", "요청 값의 타입이 올바르지 않습니다."),
+  MISSING_REQUEST_PARAMETER(
+      HttpStatus.BAD_REQUEST, "MISSING_REQUEST_PARAMETER", "필수 요청 파라미터가 누락되었습니다."),
+  MISSING_REQUEST_HEADER(HttpStatus.BAD_REQUEST, "MISSING_REQUEST_HEADER", "필수 요청 헤더가 누락되었습니다."),
+  MALFORMED_REQUEST_BODY(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST_BODY", "요청 본문을 읽을 수 없습니다."),
+
+  // 401 Unauthorized
+  // 토큰이 없거나 오름잇 Supabase가 거절했다(만료·위조·로그아웃). FE는 다시 로그인시킨다.
+  AUTH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "AUTH_TOKEN_INVALID", "유효하지 않은 인증 토큰입니다."),
+
+  // 403 Forbidden
+  AUTH_FORBIDDEN(HttpStatus.FORBIDDEN, "AUTH_FORBIDDEN", "접근 권한이 없습니다."),
+
+  // 404 Not Found
+  RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "요청한 리소스를 찾을 수 없습니다."),
+
+  // 405 Method Not Allowed
+  METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "허용되지 않은 HTTP 메서드입니다."),
+
+  // 410 Gone
+  // 장소 정본(yuramit-data)에서 뺀 장소(removed). 원장에 남아 있는 id라 404와 구분한다.
+  // 어느 장소를 왜 뺐는지는 ErrorResult.removedPlaces로 함께 내려간다.
+  PLACE_REMOVED(HttpStatus.GONE, "PLACE_REMOVED", "더 이상 안내하지 않는 장소가 들어 있습니다."),
+
+  // 415 Unsupported Media Type
+  UNSUPPORTED_MEDIA_TYPE(
+      HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "지원하지 않는 Content-Type입니다."),
+
+  // 502 Bad Gateway
+  DATA_SERVER_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "DATA_SERVER_UNAVAILABLE", "데이터 서버에 연결할 수 없습니다."),
+
+  // 503 Service Unavailable
+  // 토큰이 맞는지 확인하지 못했다(인증 설정 없음·Supabase 시간 초과·5xx). 토큰 탓이 아니므로 401과 구분한다.
+  // FE는 로그인 상태를 지우지 않고 잠시 후 다시 시도한다.
+  AUTH_SERVER_UNAVAILABLE(
+      HttpStatus.SERVICE_UNAVAILABLE,
+      "AUTH_SERVER_UNAVAILABLE",
+      "회원 인증 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요."),
+
+  // 500 Internal Server Error
+  INTERNAL_SERVER_ERROR(
+      HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_SERVER_ERROR", "알 수 없는 서버 오류가 발생했습니다.");
+
+  private final HttpStatus httpStatus;
+  private final String code;
+  private final String message;
+}

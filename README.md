@@ -25,6 +25,61 @@ git remote set-url origin https://github.com/OREUM-IT/yuramit-backend.git
 - 함께 옮긴 저장소: `frontend` → `yuramit-frontend`, `data-server` → `yuramit-data`,
   `adroid-app` → `yuramit-android`, `Data-Analytics` → `yuramit-analytics`.
   `Tour-Navigator-App`은 이름 그대로 `OREUM-IT`로 옮겼다
+- 웹은 그 뒤(2026-12-03) `yuramit-frontend`에서 `yuramit-web`(비공개)으로 옮겼다.
+  `yuramit-frontend`는 그 뒤에도 장소 데이터 PR 몇 개를 2026-12-04까지 받았고, 그 PR들은 2026-12-09에
+  `yuramit-web`에 합쳐졌다. 이제 `yuramit-frontend`는 새 변경을 받지 않고,
+  그 옛 배포(`https://tour-navigator.vercel.app`)만 당분간 돈다
+
+## 코드 이름 변경 (2026-12-09)
+
+옛 코드 이름 `tourlab`을 유람잇 이름으로 바꿨다.
+API 경로 · 요청 · 응답 본문(`/v3/api-docs` 포함)과 동작은 그대로다. **로그는 바뀐다** (아래).
+
+| 항목 | 옛 이름 | 새 이름 |
+|---|---|---|
+| Java 패키지 | `com.tourlab.api` | `com.oreumit.yuramit` |
+| 메인 클래스 | `TourlabApiApplication` | `YuramitApiApplication` |
+| Gradle `rootProject.name` (jar 이름) | `tourlab-api` | `yuramit-api` (`yuramit-api-0.0.1-SNAPSHOT.jar`) |
+| Gradle `group` | `com.tourlab` | `com.oreumit` |
+| `spring.application.name` | `tourlab-api` | `yuramit-api` |
+
+- 로그에서 바뀌는 것: 기본 로그 줄의 앱 이름(`[tourlab-api]` → `[yuramit-api]`), 앱 클래스가 남기는 줄의
+  로거 이름(`com.tourlab.api.…` → `com.oreumit.yuramit.…`. 줄에는 40자에 맞춰 줄인 꼴로 찍혀
+  `c.t.a.…` · `c.t.api.…`가 `c.o.y.…`가 된다), 스택 트레이스의 클래스 이름, 예외 메시지에 든 클래스 이름
+  (예: 본문 JSON이 DTO 모양이 아닐 때 남는 `[본문 파싱 실패] JSON parse error: Cannot deserialize value of type …`
+  경고에 `com.oreumit.yuramit.domain.itinerary.dto.ItineraryRequest`가 찍힌다).
+  응답 본문의 에러 메시지는 `ErrorCode`의 문구라 그대로다.
+  기동 줄은 로거 칸이 `com.tourlab.api.TourlabApiApplication`에서 `c.oreumit.yuramit.YuramitApiApplication`으로,
+  메시지가 `Starting TourlabApiApplication …`에서 `Starting YuramitApiApplication …`으로 바뀐다.
+  로거 칸은 40자가 될 때까지 뒤에 공백을 채워 찍히므로(옛 줄은 4칸, 새 줄은 2칸 띄고 `:`가 온다)
+  기동 줄은 로거 이름과 메시지를 따로 찾는다
+- 옛 패키지 · 앱 이름에 건 로그 설정과 필터는 오류 없이 듣지 않게 된다. `develop` 머지가 곧 EC2 배포이므로
+  머지 전에 EC2 `~/app/app.env`(예: `LOGGING_LEVEL_COM_TOURLAB_API…`)와 로그를 거르는 필터 · 알림에
+  `com.tourlab` · `c.t.a.` · `c.t.api.` · `tourlab-api` · `TourlabApiApplication`이 있는지 보고 새 이름으로 바꾼다
+- 바꾸지 않은 것: DB · 사용자 · 컨테이너 이름(`tourlab`, `tourlab-db`), EC2 서버, 환경 변수 이름, 테이블 이름.
+  테이블 이름은 엔티티마다 `@Table(name = ...)`로 적혀 있어 패키지와 무관하다
+- 바꾸기 전에 딴 브랜치를 rebase하거나 merge하면, 그 브랜치에서 새로 만든 파일은 어느 폴더에 만들었느냐에 따라 달라진다.
+  이름을 바꾸기 전부터 있던 폴더(예: `domain/place/controller/`)에 만든 파일이면 git이
+  `CONFLICT (file location): … suggesting it should perhaps be moved to src/main/java/com/oreumit/yuramit/….`를 내며
+  멈추고, 파일은 이미 그 새 자리에 옮겨 둔다(`merge.directoryRenames`의 기본값 `conflict`. `true`로 둔 사람은
+  멈추지 않고 옮기기만 한다). 옮겨진 파일의 첫 줄은 `package com.tourlab.api...` 그대로라서
+  `git add`로 충돌을 풀면 옛 `package` 줄이 그대로 남고, 폴더만 봐서는 놓친다. 폴더와 패키지가 달라도 컴파일은 된다.
+  새 폴더에 만든 파일이면(새 도메인, `docs/naming.md`대로 도메인에 처음 만드는 `service/` 등) git은 충돌을 내지도,
+  파일을 옮기지도 않는다(`merge.directoryRenames`가 `true`여도 같다). 파일은 옛 `package` 줄과 함께
+  `src/main/java/com/tourlab/api/…`에 남고, 다른 충돌이 없으면 rebase · merge가 그대로 끝난다.
+  다른 파일 때문에 멈춰도 이 파일은 충돌 목록에 나오지 않는다.
+  그래서 git이 멈췄든 멈추지 않았든 rebase · merge를 마친 뒤 아래 명령이 아무것도 내지 않아야 한다.
+
+  ```bash
+  git grep -n 'com\.tourlab' -- src
+  ```
+
+  옛 `package` 줄이 남은 클래스는 `@SpringBootApplication`이 찾는 `com.oreumit.yuramit` 밖이라 빈으로 등록되지 않고,
+  그 안의 컨트롤러 · `@Component` · `@Configuration`이 배포에서 소리 없이 빠진다.
+  나오면 `package` · `import`를 `com.oreumit.yuramit...`로 고치고 파일을 같은 이름의 폴더로 옮긴다.
+  놓쳐도 테스트 `PackageLayoutTest`가 컴파일된 메인 · 테스트 클래스가 모두 `com.oreumit.yuramit` 아래인지
+  검사하므로 `./gradlew build`(CI)가 실패한다
+- 바꾸기 전에 빌드한 `build/libs/`에는 옛 jar가 남는다. 로컬에서 이미지를 만들기 전에 `clean`한다 (아래 「로컬에서 이미지 빌드」)
 
 ## 기술 스택
 
@@ -46,7 +101,7 @@ git remote set-url origin https://github.com/OREUM-IT/yuramit-backend.git
 | 저장소 | 역할 |
 |---|---|
 | `yuramit-backend` (이 저장소) | 장소·코스 API, 로그인 회원 확인, 배포 |
-| `yuramit-frontend` | Next.js 웹앱 (Vercel) |
+| `yuramit-web` (비공개) | Next.js 웹앱 (Vercel). 지금은 이 서버를 서버 쪽에서만 부른다. 옛 `yuramit-frontend`는 동결 |
 | `yuramit-data` | 데이터랩·TourAPI 파이프라인과 추천 (FastAPI). 사설 IP라 이 서버만 호출한다 |
 | `Tour-Navigator-App` | 기획 프로토타입 · 데이터랩 ETL |
 
@@ -64,7 +119,7 @@ git remote set-url origin https://github.com/OREUM-IT/yuramit-backend.git
 | JPA | `BaseTimeEntity` + `JpaAuditingConfig` |
 | 헬스체크 | `GET /health` |
 | 툴링 | Spotless, `lombok.config`(위험한 lombok 애노테이션 컴파일 차단), pre-commit hook |
-| 테스트 | Testcontainers(PostgreSQL 16) 기반 컨텍스트 로드 + 가짜 Supabase Auth 인증·data-server 중계 통합 테스트 |
+| 테스트 | Testcontainers(PostgreSQL 16) 기반 컨텍스트 로드 + 가짜 Supabase Auth 인증·data-server 중계 통합 테스트 + `PackageLayoutTest`(모든 클래스가 `com.oreumit.yuramit` 아래인지 검사. 스프링 컨텍스트도 Docker도 없이 돈다) |
 | CI/CD | CI(포맷+빌드+테스트), CD(GHCR 이미지 → EC2 배포 → 헬스체크), Release(PR 제목 기반 태깅) |
 | 컨벤션 | `CLAUDE.md` + `docs/` 9개 문서 (`AGENTS.md`는 `CLAUDE.md`를 가리키는 포인터) |
 
@@ -266,3 +321,17 @@ JAVA_HOME=/path/to/jdk-21 ./gradlew spotlessApply
 
 `release.yml`은 `main`으로 머지된 PR 중 제목이 `release: ... vX.Y.Z`인 것에 대해
 GitHub Release를 만든다.
+
+### 로컬에서 이미지 빌드
+
+`Dockerfile`은 `build/libs/*-SNAPSHOT.jar`에 맞는 jar 하나를 `app.jar`로 복사한다(`-plain.jar`는 맞지 않는다).
+jar 이름은 `settings.gradle`의 `rootProject.name`을 따른다(`yuramit-api-0.0.1-SNAPSHOT.jar`).
+이름을 바꾸기 전에 빌드한 `build/libs/`에는 옛 `tourlab-api-0.0.1-SNAPSHOT.jar`가 남아 있어,
+그대로 빌드하면 SNAPSHOT jar가 두 개 맞고 `COPY`가 실패한다. 로컬에서는 먼저 `clean`한다.
+
+```bash
+./gradlew clean bootJar
+docker build -t yuramit-backend .
+```
+
+CD는 매번 `./gradlew clean build`로 새로 빌드하므로 해당하지 않는다.
