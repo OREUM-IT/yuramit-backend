@@ -13,16 +13,18 @@ spring:
 server:
   forward-headers-strategy: framework
 
-jwt:
-  secret: ${JWT_SECRET}
-  access-token-expiry: 30m
-  refresh-token-expiry: 14d
+# 오름잇(oreumit) Supabase 프로젝트. 보호 API의 access token을 이 프로젝트의 Auth 서버로 확인한다 (docs/security.md).
+# 비어 있어도 앱은 뜨고, 그때 보호 API는 503 AUTH_SERVER_UNAVAILABLE로 거절한다.
+supabase:
+  url: ${SUPABASE_URL:}
+  publishable-key: ${SUPABASE_PUBLISHABLE_KEY:}
+  connect-timeout: 3s
+  read-timeout: 5s
+  # 확인에 성공한 토큰만 이 시간 동안(토큰 만료보다 길지 않게) 다시 쓴다. 0s면 캐시하지 않는다.
+  cache-ttl: 60s
 
 cors:
   allowed-origins: ${CORS_ALLOWED_ORIGINS}
 
 data-server:
   base-url: ${DATA_SERVER_URL}
-
-kakao:
-  app-id: ${KAKAO_APP_ID}

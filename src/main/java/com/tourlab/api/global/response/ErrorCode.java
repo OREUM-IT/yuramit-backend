@@ -18,27 +18,17 @@ public enum ErrorCode {
   MALFORMED_REQUEST_BODY(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST_BODY", "요청 본문을 읽을 수 없습니다."),
 
   // 401 Unauthorized
-  AUTH_LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "AUTH_LOGIN_FAILED", "이메일 또는 비밀번호가 올바르지 않습니다."),
-  AUTH_KAKAO_TOKEN_INVALID(
-      HttpStatus.UNAUTHORIZED, "AUTH_KAKAO_TOKEN_INVALID", "유효하지 않은 카카오 인증 토큰입니다."),
+  // 토큰이 없거나 오름잇 Supabase가 거절했다(만료·위조·로그아웃). FE는 다시 로그인시킨다.
   AUTH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "AUTH_TOKEN_INVALID", "유효하지 않은 인증 토큰입니다."),
-  AUTH_REFRESH_TOKEN_INVALID(
-      HttpStatus.UNAUTHORIZED, "AUTH_REFRESH_TOKEN_INVALID", "유효하지 않은 refresh token입니다."),
-  AUTH_REFRESH_TOKEN_EXPIRED(
-      HttpStatus.UNAUTHORIZED, "AUTH_REFRESH_TOKEN_EXPIRED", "만료된 refresh token입니다. 다시 로그인해 주세요."),
 
   // 403 Forbidden
   AUTH_FORBIDDEN(HttpStatus.FORBIDDEN, "AUTH_FORBIDDEN", "접근 권한이 없습니다."),
 
   // 404 Not Found
   RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "요청한 리소스를 찾을 수 없습니다."),
-  USER_NOT_FOUND(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "존재하지 않는 사용자입니다."),
 
   // 405 Method Not Allowed
   METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "허용되지 않은 HTTP 메서드입니다."),
-
-  // 409 Conflict
-  USER_EMAIL_DUPLICATED(HttpStatus.CONFLICT, "USER_EMAIL_DUPLICATED", "이미 가입된 이메일입니다."),
 
   // 410 Gone
   // 장소 정본(yuramit-data)에서 뺀 장소(removed). 원장에 남아 있는 id라 404와 구분한다.
@@ -51,7 +41,14 @@ public enum ErrorCode {
 
   // 502 Bad Gateway
   DATA_SERVER_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "DATA_SERVER_UNAVAILABLE", "데이터 서버에 연결할 수 없습니다."),
-  KAKAO_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "KAKAO_UNAVAILABLE", "카카오 인증 서버에 연결할 수 없습니다."),
+
+  // 503 Service Unavailable
+  // 토큰이 맞는지 확인하지 못했다(인증 설정 없음·Supabase 시간 초과·5xx). 토큰 탓이 아니므로 401과 구분한다.
+  // FE는 로그인 상태를 지우지 않고 잠시 후 다시 시도한다.
+  AUTH_SERVER_UNAVAILABLE(
+      HttpStatus.SERVICE_UNAVAILABLE,
+      "AUTH_SERVER_UNAVAILABLE",
+      "회원 인증 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요."),
 
   // 500 Internal Server Error
   INTERNAL_SERVER_ERROR(
